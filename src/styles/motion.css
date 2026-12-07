@@ -1,0 +1,175 @@
+/*
+ * Bewegung. Regeln:
+ *  - Herein: --ease-out oder --ease-spring. Hinaus: --ease-in und kürzer.
+ *  - Nur transform, opacity und clip-path animieren (läuft auf der GPU).
+ *  - prefers-reduced-motion schaltet alles ab (unten).
+ */
+
+/* Seitenwechsel (View Transitions API, gesteuert in router/index.ts) */
+::view-transition-old(root) {
+  animation: vt-out 160ms var(--ease-in) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-in 360ms var(--ease-out) both;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+::view-transition-group(listing-image) {
+  animation-duration: 440ms;
+  animation-timing-function: var(--ease-out);
+  z-index: 2;
+}
+
+::view-transition-old(listing-image),
+::view-transition-new(listing-image) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(tab-bar) {
+  z-index: 5;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(tab-bar) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(tab-bar) {
+  animation: none;
+}
+
+/* Listen: Umsortieren und Filtern gleitet (FLIP über <TransitionGroup name="flip">) */
+.flip-move {
+  transition: transform 460ms var(--ease-move);
+}
+
+.flip-enter-active {
+  transition: opacity 320ms var(--ease-out), transform 460ms var(--ease-spring);
+}
+
+.flip-leave-active {
+  position: absolute;
+  visibility: hidden;
+}
+
+.flip-enter-from {
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+/* Einblenden beim ersten Laden, gestaffelt über --i */
+.rise {
+  animation: rise 560ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 11) * 38ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* Einfaches Aus- und Einblenden */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 200ms;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* Popover: wächst aus dem Auslöser heraus */
+.pop-enter-active {
+  transition: opacity 160ms, transform 320ms var(--ease-spring);
+}
+
+.pop-leave-active {
+  transition: opacity 110ms, transform 110ms var(--ease-in);
+}
+
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: scale(0.94) translateY(-6px);
+}
+
+/* Auf- und zuklappen ohne feste Höhe */
+.fold-enter-active,
+.fold-leave-active {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 300ms var(--ease-out), opacity 240ms;
+}
+
+.fold-enter-active > *,
+.fold-leave-active > * {
+  overflow: hidden;
+}
+
+.fold-enter-from,
+.fold-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+/* Ladeplatzhalter */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: var(--r-s);
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "id": "nordwerk",
+  "company": "Nordwerk Maschinenbau",
+  "portalName": "Schwarzes Brett",
+  "logo": {
+    "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 178 36'%3E%3Cpath d='M0 32V4h7l14 17V4h7v28h-7L7 15v17z' fill='%230b6b4f'/%3E%3Cpath d='M14 0l5 6h-10z' fill='%23f28c38'/%3E%3Ctext x='40' y='26' font-family='Arial,Helvetica,sans-serif' font-size='23' font-weight='700' letter-spacing='-.4' fill='%2312332a'%3ENordwerk%3C/text%3E%3C/svg%3E",
+    "alt": "Nordwerk",
+    "height": 32
+  },
+  "brand": {
+    "primary": "#0B6B4F",
+    "accent": "#F28C38",
+    "strictColors": false
+  },
+  "shape": "sharp",
+  "header": "light",
+  "copy": {
+    "heroTitle": "Frag die Halle.",
+    "heroText": "Vom Fahrrad bis zur Fahrgemeinschaft: Schreib einen Satz, und die Kollegschaft liest mit."
+  },
+  "locations": [
+    {
+      "id": "l1",
+      "name": "Halle A",
+      "area": "Montage"
+    },
+    {
+      "id": "l2",
+      "name": "Halle B",
+      "area": "Versand"
+    },
+    {
+      "id": "l3",
+      "name": "Verwaltung",
+      "area": "Hauptgebäude"
+    }
+  ],
+  "listingTypes": [
+    "item",
+    "ride",
+    "housing",
+    "help",
+    "meetup",
+    "lostfound",
+    "note"
+  ],
+  "features": {
+    "priceOffers": true,
+    "rideBoard": true,
+    "follow": true,
+    "store": true,
+    "banners": true
+  },
+  "links": {
+    "portal": "https://incent.vorteile.net/de/dashboard",
+    "imprint": "",
+    "privacy": "",
+    "terms": "",
+    "accessibility": ""
+  }
+}

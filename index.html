@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Marktplatz</title>
+    <link rel="icon" href="data:," />
+    <!-- Steht, bis die Anwendung geladen ist (nur bei langsamer Verbindung zu sehen). Neutral, denn die Farben des Arbeitgebers kommen erst vom Server. -->
+    <style>
+      .boot { animation: boot-in 0.3s 0.15s both; }
+      .boot__bar { height: 72px; background: #fff; box-shadow: 0 1px #0000000f; }
+      .boot__in { max-width: 1320px; margin: 0 auto; padding: 72px 24px 0; }
+      .boot i { display: block; height: 26px; border-radius: 10px; background: #00000010; margin-bottom: 18px; animation: boot-pulse 1.4s 0.4s infinite alternate ease-in-out; }
+      .boot__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; margin-top: 56px; }
+      .boot__cards i { height: 280px; border-radius: 18px; }
+      @keyframes boot-in { from { opacity: 0; } }
+      @keyframes boot-pulse { to { opacity: 0.45; } }
+      @media (prefers-reduced-motion: reduce) { .boot i { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="boot" role="status" aria-label="Marktplatz wird geladen">
+        <div class="boot__bar"></div>
+        <div class="boot__in">
+          <i style="width: min(420px, 70%)"></i><i style="width: min(300px, 50%)"></i>
+          <div class="boot__cards"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

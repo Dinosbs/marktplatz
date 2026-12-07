@@ -1,0 +1,110 @@
+/*
+ * Design-Tokens. Einzige Quelle für Farben, Schrift, Abstände, Radien und Bewegung.
+ *
+ * Farben und Radien sind Platzhalter (Mandant INCENT) und werden beim Start von
+ * lib/theme.ts aus der Mandanten-Konfiguration überschrieben.
+ *
+ * Maße bewusst in px: Das Vorteilsportal setzt html { font-size: 10px }. Mit rem würde
+ * beim Einbetten dort alles auf 62,5 % schrumpfen.
+ */
+:root {
+  color-scheme: light;
+
+  /* Marke */
+  --brand: #1c87b8;
+  --brand-solid: #197daa;
+  --brand-solid-hover: #086d99;
+  --brand-solid-press: #00608a;
+  --on-brand: #fff;
+  --brand-text: #16769f;
+  --brand-soft: #e0f3fc;
+  --brand-softer: #f2f9fd;
+  --brand-line: #b5dbef;
+  --brand-deep: #0f2c3a;
+  --brand-deep-2: #173d4f;
+  --brand-on-deep: #a3d8f3;
+  --accent: #b9cb4c;
+  --on-accent: #17232a;
+  --accent-soft: #f1f5dc;
+
+  /* Neutral, minimal in den Markenton gezogen */
+  --ink: #17232a;
+  --ink-2: #4a565d;
+  --ink-3: #5b666d;
+  --line: #e1e7ea;
+  --line-strong: #b6bfc4;
+  --bg: #f6f9fa;
+  --surface: #fff;
+  --surface-2: #eff3f5;
+
+  /* Status */
+  --danger: #b92c2c;
+  --danger-soft: #fbeaea;
+  --success: #1c7549;
+  --success-soft: #e4f4ec;
+  --heart: #e0355a;
+
+  /* Schrift */
+  --font-display: 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif;
+  --font-body: 'Barlow', 'Segoe UI', Arial, sans-serif;
+  --fs-xs: 13px;
+  --fs-s: 14px;
+  --fs-m: 16px;
+  --fs-l: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 30px;
+  --fs-3xl: clamp(38px, 5.2vw, 64px);
+
+  /* Abstände, 4er-Raster */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+
+  /* Radien */
+  --r-xs: 6px;
+  --r-s: 10px;
+  --r-m: 14px;
+  --r-l: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Tiefe */
+  --shadow-color: 15 44 58;
+  --shadow-1: 0 1px 2px rgb(var(--shadow-color) / 0.06);
+  --shadow-2: 0 2px 6px rgb(var(--shadow-color) / 0.06), 0 10px 28px rgb(var(--shadow-color) / 0.1);
+  --shadow-3: 0 6px 16px rgb(var(--shadow-color) / 0.1), 0 28px 64px rgb(var(--shadow-color) / 0.2);
+
+  /* Bewegung */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 0.8, 0.4);
+  --ease-move: cubic-bezier(0.6, 0, 0.2, 1);
+  --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001);
+  --ease-bounce: linear(0, 0.218 5.1%, 0.862 14.6%, 1.11 20.5%, 1.172 24.2%, 1.188 28.1%, 1.164 33.4%, 1.042 46.6%, 0.998 54.8%, 0.988 63.3%, 1);
+  --t-fast: 140ms;
+  --t-base: 240ms;
+  --t-slow: 420ms;
+
+  /* Raster */
+  --page: 1320px;
+  --gutter: clamp(16px, 3vw, 40px);
+  --header-h: 72px;
+  --nav-h: 56px;
+  --tabbar-h: 0px;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --fs-2xl: 26px;
+    --header-h: 60px;
+    --nav-h: 52px;
+    --tabbar-h: calc(64px + env(safe-area-inset-bottom));
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "id": "incent",
+  "company": "INCENT Corporate Services",
+  "portalName": "Marktplatz",
+  "logo": {
+    "src": "data:image/png;base64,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",
+    "alt": "INCENT",
+    "height": 30
+  },
+  "brand": {
+    "primary": "#1C87B8",
+    "accent": "#B9CB4C",
+    "strictColors": false
+  },
+  "shape": "soft",
+  "header": "light",
+  "copy": {
+    "heroTitle": "Irgendwer im Haus hat’s.",
+    "heroText": "Verkaufen, verschenken, mitfahren, aushelfen. Ein Satz genügt, den Rest füllen wir aus."
+  },
+  "locations": [
+    {
+      "id": "l1",
+      "name": "Augsburg",
+      "area": "Zentrale"
+    },
+    {
+      "id": "l2",
+      "name": "München",
+      "area": "Büro Ost"
+    },
+    {
+      "id": "l3",
+      "name": "Gersthofen",
+      "area": "Werk"
+    }
+  ],
+  "listingTypes": [
+    "item",
+    "ride",
+    "housing",
+    "help",
+    "meetup",
+    "lostfound",
+    "note"
+  ],
+  "features": {
+    "priceOffers": true,
+    "rideBoard": true,
+    "follow": true,
+    "store": true,
+    "banners": true
+  },
+  "links": {
+    "portal": "https://incent.vorteile.net/de/dashboard",
+    "imprint": "",
+    "privacy": "",
+    "terms": "",
+    "accessibility": ""
+  }
+}

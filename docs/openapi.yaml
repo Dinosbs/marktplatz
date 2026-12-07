@@ -1,0 +1,585 @@
+openapi: 3.1.0
+info:
+  title: Marktplatz API
+  version: 1.0.0
+  description: |
+    Vertrag zwischen Oberfläche und Backend. Die Oberfläche ruft ausschließlich diese Endpunkte auf
+    (src/api/http.ts). Die Typen entsprechen src/types/index.ts.
+
+    Mandant: Das Backend leitet ihn aus Session oder Hostname ab. Die Oberfläche schickt ihn nie mit.
+    Jede Abfrage muss serverseitig auf den Mandanten der angemeldeten Person begrenzt sein.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: Start
+  - name: Anzeigen
+  - name: Personen
+  - name: Merkliste
+  - name: Nachrichten
+  - name: Vorteilswelt
+
+paths:
+  /bootstrap:
+    get:
+      tags: [Start]
+      summary: Mandant, angemeldete Person und Zähler. Erster Aufruf, vor dem ersten Rendern.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tenant, me, favorites, follows, unread]
+                properties:
+                  tenant: { $ref: '#/components/schemas/Tenant' }
+                  me: { $ref: '#/components/schemas/User' }
+                  favorites: { type: array, items: { type: string }, description: IDs gemerkter Anzeigen }
+                  follows: { type: array, items: { type: string }, description: IDs gefolgter Personen }
+                  unread: { type: integer, description: Ungelesene Nachrichten }
+        '401': { description: Nicht angemeldet. }
+
+  /events:
+    get:
+      tags: [Nachrichten]
+      summary: Server-Sent Events. Jede Nachricht ist ein PushEvent als JSON.
+      responses:
+        '200':
+          description: Dauerhafter Strom
+          content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/PushEvent' }
+
+  /listings:
+    get:
+      tags: [Anzeigen]
+      summary: Suchen und filtern. Liefert nur Status active und reserved, außer bei ids.
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: 'Volltext über Titel, Text, Schlagworte, Attribute. Alle Wörter müssen vorkommen.' }
+        - { name: types, in: query, schema: { type: string }, description: Kommagetrennt }
+        - { name: intent, in: query, schema: { $ref: '#/components/schemas/Intent' } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: priceMin, in: query, schema: { type: integer } }
+        - { name: priceMax, in: query, schema: { type: integer } }
+        - { name: freeOnly, in: query, schema: { type: boolean } }
+        - { name: withImage, in: query, schema: { type: boolean } }
+        - { name: locationIds, in: query, schema: { type: string }, description: Kommagetrennt }
+        - { name: condition, in: query, schema: { type: string }, description: Kommagetrennt }
+        - { name: days, in: query, schema: { type: string }, description: 'Mitfahrten: mo,di,mi,do,fr,sa,so. Ein Treffer genügt.' }
+        - { name: ownerId, in: query, schema: { type: string } }
+        - { name: ids, in: query, schema: { type: string }, description: 'Kommagetrennt. Für die Merkliste, auch pausierte und beendete.' }
+        - { name: sort, in: query, schema: { type: string, enum: [new, priceAsc, priceDesc, popular], default: new } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 24, maximum: 200 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, pageSize]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Listing' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+    post:
+      tags: [Anzeigen]
+      summary: Anzeige oder Entwurf anlegen
+      requestBody: { $ref: '#/components/requestBodies/ListingInput' }
+      responses:
+        '201': { $ref: '#/components/responses/Listing' }
+        '422': { description: Eingaben unvollständig oder nicht erlaubt. }
+
+  /listings/counts:
+    get:
+      tags: [Anzeigen]
+      summary: Anzahl aktiver Anzeigen je Bereich
+      parameters:
+        - { name: intent, in: query, schema: { $ref: '#/components/schemas/Intent' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: { type: integer }, example: { item: 24, ride: 6 } }
+
+  /listings/suggest:
+    post:
+      tags: [Anzeigen]
+      summary: Freitext in einen Anzeigenvorschlag übersetzen
+      description: Freiwillig. Die Oberfläche erkennt Sätze bereits selbst (src/lib/suggest.ts).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 160 } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, description: 'Siehe Suggestion in src/types/index.ts' }
+
+  /listings/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Anzeigen]
+      summary: Einzelne Anzeige. Zählt einen Aufruf, wenn es nicht die eigene ist.
+      responses:
+        '200': { $ref: '#/components/responses/Listing' }
+        '404': { description: Nicht gefunden oder anderer Mandant. }
+    patch:
+      tags: [Anzeigen]
+      summary: Ändern, reservieren, pausieren, beenden. Nur eigene.
+      requestBody: { $ref: '#/components/requestBodies/ListingInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Listing' }
+        '403': { description: Nicht die eigene Anzeige. }
+    delete:
+      tags: [Anzeigen]
+      summary: Endgültig löschen, mit allen Bildern. Nur eigene.
+      responses:
+        '204': { description: Gelöscht }
+
+  /listings/{id}/similar:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Anzeigen]
+      summary: Bis zu vier ähnliche Anzeigen, ohne eigene
+      responses:
+        '200': { $ref: '#/components/responses/Listings' }
+
+  /store/items:
+    get:
+      tags: [Vorteilswelt]
+      summary: Deals und Produkte aus dem Online-Shop, die zum Inhalt passen. Beste zuerst.
+      description: |
+        Am einfachsten ein dünner Dienst, der die vorhandene Produktsuche des Shops anfragt.
+        Nur Angebote liefern, die für den Arbeitgeber freigeschaltet sind. Ohne Parameter: aktuelle Highlights.
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [deal, product] } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/ListingType' }, description: Bereich der angesehenen Anzeige }
+        - { name: category, in: query, schema: { type: string }, description: 'Kategorie, siehe src/config/categories.ts' }
+        - { name: q, in: query, schema: { type: string }, description: Suchwort oder Titel der angesehenen Anzeige }
+        - { name: limit, in: query, schema: { type: integer, default: 12 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/StoreItem' } }
+
+  /store/banners:
+    get:
+      tags: [Vorteilswelt]
+      summary: Werbebanner links und rechts. Höchstens eines je Seite.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Banner' } }
+
+  /listings/{id}/reports:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Anzeigen]
+      summary: Anzeige melden. Geht vertraulich an die Moderation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string }, text: { type: string } } }
+      responses:
+        '204': { description: Angenommen }
+
+  /listings/{id}/participation:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Anzeigen]
+      summary: Bei "Gemeinsam" zu- oder absagen (schaltet um)
+      responses:
+        '200': { $ref: '#/components/responses/Listing' }
+        '409': { description: Alle Plätze vergeben. }
+
+  /images:
+    post:
+      tags: [Anzeigen]
+      summary: Foto hochladen
+      description: >-
+        Die Oberfläche verkleinert Fotos vor dem Hochladen auf 1600 px (JPG). Der Server sollte trotzdem bis 15 MB annehmen, neu kodieren,
+        Standortdaten (EXIF) entfernen und auf 1600 px begrenzen. Die zurückgegebene Adresse muss mit `?w=320` und `?w=640` eine
+        Vorschau in dieser Breite liefern, am besten als WebP oder AVIF. Die Karten in den Listen laden nur diese Vorschau.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [url], properties: { url: { type: string } } }
+
+  /me:
+    patch:
+      tags: [Personen]
+      summary: Eigenes Profil. Änderbar sind about, locationId, phone, preferences.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/User' }
+      responses:
+        '200': { $ref: '#/components/responses/User' }
+
+  /me/listings:
+    get:
+      tags: [Anzeigen]
+      summary: Eigene Anzeigen in jedem Status
+      responses:
+        '200': { $ref: '#/components/responses/Listings' }
+
+  /me/follows/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    put: { tags: [Personen], summary: Person folgen, responses: { '204': { description: OK } } }
+    delete: { tags: [Personen], summary: Person entfolgen, responses: { '204': { description: OK } } }
+
+  /me/favorites/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    put: { tags: [Merkliste], summary: Anzeige merken, responses: { '204': { description: OK } } }
+    delete: { tags: [Merkliste], summary: Anzeige nicht mehr merken, responses: { '204': { description: OK } } }
+
+  /me/searches:
+    get:
+      tags: [Merkliste]
+      summary: Gespeicherte Suchen
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SavedSearch' } }
+    post:
+      tags: [Merkliste]
+      summary: Suche speichern
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label, query]
+              properties:
+                label: { type: string }
+                query: { type: object, additionalProperties: { type: string }, description: 'URL-Parameter der Suchseite, siehe docs/02-backend-anbindung.md' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedSearch' }
+
+  /me/searches/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    patch:
+      tags: [Merkliste]
+      summary: Benachrichtigung an oder aus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { notify: { type: boolean }, label: { type: string } } }
+      responses:
+        '204': { description: OK }
+    delete:
+      tags: [Merkliste]
+      summary: Suche löschen
+      responses:
+        '204': { description: OK }
+
+  /me/notifications:
+    get:
+      tags: [Start]
+      summary: Mitteilungen hinter der Glocke
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+
+  /me/notifications/read:
+    post:
+      tags: [Start]
+      summary: Alle Mitteilungen als gelesen markieren
+      responses:
+        '204': { description: OK }
+
+  /users:
+    get:
+      tags: [Personen]
+      summary: Profile mehrerer Personen desselben Mandanten. Ohne phone, email, preferences.
+      description: Die Oberfläche fragt alle Personen einer Seite auf einmal ab. Unbekannte IDs fehlen in der Antwort.
+      parameters:
+        - { name: ids, in: query, required: true, schema: { type: string }, description: 'IDs, mit Komma getrennt. Höchstens 100.' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/User' } }
+
+  /conversations:
+    get:
+      tags: [Nachrichten]
+      summary: Eigene Unterhaltungen, neueste zuerst
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Conversation' } }
+    post:
+      tags: [Nachrichten]
+      summary: Person zu einer Anzeige anschreiben. Gibt es die Unterhaltung schon, wird sie fortgesetzt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [listingId]
+              properties:
+                listingId: { type: string }
+                text: { type: string, maxLength: 1000 }
+                offer: { type: integer, description: Preisvorschlag in Euro }
+      responses:
+        '201': { $ref: '#/components/responses/Conversation' }
+
+  /conversations/{id}/messages:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Nachrichten]
+      summary: Nachricht senden
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 1000 } } }
+      responses:
+        '201': { $ref: '#/components/responses/Conversation' }
+
+  /conversations/{id}/messages/{messageId}/offer:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+      - { name: messageId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Nachrichten]
+      summary: Preisvorschlag annehmen oder ablehnen. Nur wer die Anzeige besitzt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [accept], properties: { accept: { type: boolean } } }
+      responses:
+        '200': { $ref: '#/components/responses/Conversation' }
+
+  /conversations/{id}/read:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Nachrichten]
+      summary: Unterhaltung als gelesen markieren
+      responses:
+        '204': { description: OK }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
+      description: Session des Vorteilsportals. Cookie-Name bitte anpassen.
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string } }
+  requestBodies:
+    ListingInput:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ListingInput' }
+  responses:
+    Listing:
+      description: OK
+      content: { application/json: { schema: { $ref: '#/components/schemas/Listing' } } }
+    Listings:
+      description: OK
+      content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Listing' } } } }
+    User:
+      description: OK
+      content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+    Conversation:
+      description: Die vollständige Unterhaltung nach der Änderung
+      content: { application/json: { schema: { $ref: '#/components/schemas/Conversation' } } }
+
+  schemas:
+    Intent: { type: string, enum: [offer, search], description: Angebot oder Gesuch }
+    ListingType: { type: string, enum: [item, ride, housing, help, meetup, lostfound, note] }
+    Price:
+      type: object
+      required: [mode]
+      properties:
+        mode: { type: string, enum: [fixed, negotiable, free, swap, none] }
+        amount: { type: integer, minimum: 0, description: 'Ganze Euro. Nur bei fixed und negotiable.' }
+        unit: { type: string, enum: [total, hour, month, trip] }
+    ListingInput:
+      type: object
+      required: [type, intent, title, price, locationId, status]
+      properties:
+        type: { $ref: '#/components/schemas/ListingType' }
+        intent: { $ref: '#/components/schemas/Intent' }
+        title: { type: string, maxLength: 70 }
+        description: { type: string, maxLength: 4000 }
+        category: { type: string, description: 'Nur bei item, freiwillig. Siehe src/config/categories.ts' }
+        tags: { type: array, maxItems: 8, items: { type: string, maxLength: 24 } }
+        price: { $ref: '#/components/schemas/Price' }
+        images: { type: array, maxItems: 20, items: { type: string } }
+        attributes:
+          type: object
+          additionalProperties: true
+          description: 'Bereichsspezifisch, z. B. from, to, time bei ride. In der Datenbank am besten eine JSON-Spalte. Erlaubte Schlüssel: src/config/listing-types.ts'
+        locationId: { type: string }
+        status: { type: string, enum: [draft, active, reserved, paused, closed] }
+    Listing:
+      allOf:
+        - { $ref: '#/components/schemas/ListingInput' }
+        - type: object
+          required: [id, ownerId, createdAt, expiresAt, views, favoriteCount, messageCount]
+          properties:
+            id: { type: string }
+            ownerId: { type: string }
+            createdAt: { type: string, format: date-time }
+            expiresAt: { type: string, format: date-time, description: 60 Tage nach Veröffentlichung }
+            views: { type: integer }
+            favoriteCount: { type: integer }
+            messageCount: { type: integer }
+            participantIds: { type: array, items: { type: string }, description: Nur bei meetup }
+    User:
+      type: object
+      required: [id, firstName, lastName, department, locationId, memberSince]
+      properties:
+        id: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        department: { type: string }
+        locationId: { type: string }
+        memberSince: { type: string, format: date }
+        responseHint: { type: string, example: antwortet meist am selben Tag }
+        about: { type: string, maxLength: 240 }
+        phone: { type: string }
+        email: { type: string }
+        preferences:
+          type: object
+          properties:
+            mailMessages: { type: boolean }
+            mailSearches: { type: boolean }
+            mailDigest: { type: boolean }
+    Message:
+      type: object
+      required: [id, senderId, text, sentAt]
+      properties:
+        id: { type: string }
+        senderId: { type: string }
+        text: { type: string }
+        sentAt: { type: string, format: date-time }
+        offer:
+          type: object
+          properties:
+            amount: { type: integer }
+            state: { type: string, enum: [open, accepted, declined] }
+    Conversation:
+      type: object
+      required: [id, listingId, partnerId, messages, unread]
+      properties:
+        id: { type: string }
+        listingId: { type: string }
+        partnerId: { type: string, description: Das Gegenüber aus Sicht der angemeldeten Person }
+        messages: { type: array, items: { $ref: '#/components/schemas/Message' } }
+        unread: { type: integer }
+    PushEvent:
+      type: object
+      required: [kind, conversation]
+      properties:
+        kind: { type: string, enum: [typing, message] }
+        conversation: { $ref: '#/components/schemas/Conversation' }
+    SavedSearch:
+      type: object
+      required: [id, label, query, notify, createdAt, newHits]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        query: { type: object, additionalProperties: { type: string } }
+        notify: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        newHits: { type: integer, description: Treffer seit dem letzten Öffnen }
+    Notification:
+      type: object
+      required: [id, icon, text, link, at, read]
+      properties:
+        id: { type: string }
+        icon: { type: string, description: Name aus src/components/base/icons.ts }
+        text: { type: string }
+        link: { type: string, example: /nachrichten/c1 }
+        at: { type: string, format: date-time }
+        read: { type: boolean }
+    StoreItem:
+      type: object
+      required: [id, kind, brand, title, image, url]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [deal, product] }
+        brand: { type: string }
+        title: { type: string }
+        image: { type: string, description: Deals 3:2, Produkte quadratisch auf Weiß }
+        logo: { type: string, description: Logo des Partners, nur bei Deals }
+        badge: { type: string, examples: [20 %] }
+        badgePrefix: { type: string, description: Kleiner Zusatz vor dem Rabatt, examples: [bis zu] }
+        price: { type: number, description: Euro mit Cent }
+        oldPrice: { type: number }
+        priceFrom: { type: boolean, description: true = „ab“ vor dem Preis }
+        url: { type: string, description: Ziel im Online-Shop }
+    Banner:
+      type: object
+      required: [id, side, image, title, text, cta, url]
+      properties:
+        id: { type: string }
+        side: { type: string, enum: [left, right] }
+        image: { type: string, description: 'Format 160 × 600, besser doppelt so groß' }
+        focus: { type: string, description: 'Bildausschnitt fürs Querformat auf kleinen Schirmen, CSS object-position', examples: [50% 20%] }
+        background: { type: string, description: Hintergrundfarbe fürs Querformat }
+        title: { type: string }
+        text: { type: string }
+        cta: { type: string }
+        url: { type: string }
+    Tenant:
+      type: object
+      description: Mandant, siehe docs/03-white-label.md und tenants/*.json
+      required: [id, company, portalName, logo, brand, shape, header, copy, locations, listingTypes, features, links]
+      properties:
+        id: { type: string }
+        company: { type: string }
+        portalName: { type: string }
+        logo: { type: object, properties: { src: { type: string }, alt: { type: string }, height: { type: integer } } }
+        brand: { type: object, properties: { primary: { type: string }, accent: { type: string }, tone: { type: string, enum: [tinted, neutral] }, strictColors: { type: boolean } } }
+        shape: { type: string, enum: [sharp, soft, round] }
+        header: { type: string, enum: [light, brand] }
+        copy: { type: object, properties: { heroTitle: { type: string }, heroText: { type: string } } }
+        locations: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, area: { type: string } } } }
+        listingTypes: { type: array, items: { $ref: '#/components/schemas/ListingType' } }
+        features: { type: object, properties: { priceOffers: { type: boolean }, rideBoard: { type: boolean }, follow: { type: boolean }, store: { type: boolean }, banners: { type: boolean } } }
+        links: { type: object, additionalProperties: { type: string } }

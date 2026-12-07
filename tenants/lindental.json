@@ -1,0 +1,61 @@
+{
+  "id": "lindental",
+  "company": "Klinikum Lindental",
+  "portalName": "Pinnwand",
+  "logo": {
+    "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 196 36'%3E%3Crect x='0' y='4' width='28' height='28' rx='8' fill='%23a3265e'/%3E%3Cpath d='M14 10v16M6 18h16' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Ctext x='38' y='17' font-family='Arial,Helvetica,sans-serif' font-size='14' fill='%236b5560'%3EKlinikum%3C/text%3E%3Ctext x='38' y='32' font-family='Arial,Helvetica,sans-serif' font-size='15' font-weight='700' fill='%233a1a29'%3ELindental%3C/text%3E%3C/svg%3E",
+    "alt": "Klinikum Lindental",
+    "height": 34
+  },
+  "brand": {
+    "primary": "#A3265E",
+    "accent": "#6FB7A8",
+    "strictColors": false
+  },
+  "shape": "round",
+  "header": "light",
+  "copy": {
+    "heroTitle": "Hilfe liegt im Haus.",
+    "heroText": "Dienst tauschen, Fahrt teilen, Kindersitz weitergeben. Ein Satz genügt."
+  },
+  "locations": [
+    {
+      "id": "l1",
+      "name": "Haupthaus",
+      "area": "Stationen"
+    },
+    {
+      "id": "l2",
+      "name": "Tagesklinik",
+      "area": "Ambulanz"
+    },
+    {
+      "id": "l3",
+      "name": "Verwaltung",
+      "area": "Haus 4"
+    }
+  ],
+  "listingTypes": [
+    "item",
+    "ride",
+    "housing",
+    "help",
+    "meetup",
+    "lostfound",
+    "note"
+  ],
+  "features": {
+    "priceOffers": true,
+    "rideBoard": true,
+    "follow": true,
+    "store": true,
+    "banners": true
+  },
+  "links": {
+    "portal": "https://incent.vorteile.net/de/dashboard",
+    "imprint": "",
+    "privacy": "",
+    "terms": "",
+    "accessibility": ""
+  }
+}
