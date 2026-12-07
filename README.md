@@ -5,7 +5,9 @@ Vue 3, TypeScript, Vite. Läuft ohne Backend mit Demodaten.
 
 ## Ansehen, ohne etwas zu installieren
 
-[Vorschau/Marktplatz-Vorschau.html](Vorschau/Marktplatz-Vorschau.html) herunterladen („Download raw file“) und per Doppelklick in Chrome oder Edge öffnen. Alle Inhalte sind Demodaten und bleiben im eigenen Browser.
+**[Online-Vorschau öffnen](https://dinosbs.github.io/marktplatz/)**
+
+Oder ohne Internet: [Vorschau/Marktplatz-Vorschau.html](Vorschau/Marktplatz-Vorschau.html) herunterladen („Download raw file“) und per Doppelklick in Chrome oder Edge öffnen. Alle Inhalte sind Demodaten und bleiben im eigenen Browser.
 
 ## Starten
 
